@@ -29,9 +29,9 @@ a custom host/port can be set on the **Settings** page (persisted to
 `bench_settings.json`). The `OLLAMA_HOST` environment variable takes
 precedence over the saved host setting when present.
 
-## Secret arcade
+## Easter Egg
 
-Click the *REDACTED*
+Click the *REDACTED* to play.
 
 ## Appearance and lightweight rendering
 
@@ -90,7 +90,7 @@ host configuration, connection-error detection, and verified model unloading
 legacy data migration/cleanup.
 * `bookmark_delta.py` — source snapshots, verified read coverage, bookmark
 source deltas and task-driven project discovery.
-* `pastel_ui.py` — the Cloud Kitty day/night interface and custom controls.
+* `pastel_ui.py` — the Cloud Cat day/night interface and custom controls.
 * `kitty_arcade.py` — both games, arcade menu and game progress.
 * `trophies.py` — achievements, vault and original Xbox-style toast.
 
@@ -152,8 +152,6 @@ in natural language, write concrete implementations directly into project files,
 and refine them through targeted edits. Files serve as the working canvas rather
 than a separate scratch-memory system. Batch editing remains available, but the
 model is not instructed to delay useful work to prepare a batch.
-
-## Multi-file project mode
 
 ### Task-driven project discovery
 
@@ -360,26 +358,6 @@ Continuous Loop extends the duration of a project, not the model's actual
 context capacity. Handoffs are lossy, and individual tasks must still fit into
 a usable context. Long-run reliability and cross-platform behavior require
 further testing.
-
-## Known bugs
-
-### Window focus changes during generation (Windows / AMD)
-
-Switching focus between windows or tabs while the model is generating has been
-observed to coincide with Ollama/GGML graph reallocation messages and inconsistent
-generation speed on the developer's RX 6800 XT. One observed console message:
-
-```text
-sched_graph_realloc: graph reallocation: nodes = 4013 (changed = 0), splits = 2, n_same = 1, n_diff = 0
-```
-
-**Recommended workaround:** Start the task, leave the harness running unfocused
-in the background, and continue using another application. Avoid repeatedly
-switching focus back and forth during active generation.
-
-The underlying cause has not been confirmed. The log message alone does not
-establish a fault or prove that window focus causes graph reallocation. This
-behavior has not been verified on other GPUs or operating systems.
 
 ## Settings page fields
 
