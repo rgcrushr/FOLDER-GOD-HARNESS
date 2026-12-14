@@ -14,7 +14,7 @@ gui.py             app shell: chat, inline rating bar, in-window pages for
                    GPU/CPU split); guarded experimental context bookmark/revert;
                    builds messages and drives the tool loop; live intervention
                    at safe stream/tool boundaries and bottom-aware chat scrolling
-  -> pastel_ui.py        Cloud Kitty day/night palettes,
+  -> pastel_ui.py        Cloud Cat day/night palettes,
                          small antialiased corner tiles, cards, input shells,
                          buttons, local fonts, kitten mascot, scrollbars and switches
                          (presentation only; day/night toggle in header)
@@ -24,21 +24,21 @@ gui.py             app shell: chat, inline rating bar, in-window pages for
   -> bookmark_delta.py   RAM-only SHA-256 snapshots, verified read coverage,
                          bounded cumulative source diffs on bookmark revert; folder
                          selection starts empty (no model preload)
-  -> multi_file_mode.py   always-on file-tool loop, project scanner/state,
+  -> multi_file_mode.py  always-on file-tool loop, project scanner/state,
                          root-confined file tools (list/read/search/write/replace/
                          batch_edit/run_python/run_javascript), persisted transcript,
                          task-driven discovery, advisory repeat/timeout detection,
                          compact process diagnostics
-  -> sim_memory.py        ratings, compact retrospectives, diary + summary,
+  -> sim_memory.py       ratings, compact retrospectives, diary + summary,
                          relevance-gated lesson injection from sim_summary.txt
-  -> ollama_client.py     shared HTTP transport: streaming line iterator,
+  -> ollama_client.py    shared HTTP transport: streaming line iterator,
                          non-streaming call, server status probe, model-info
                          endpoint (/api/show), host config, connection-error
                          detection, verified runner unload and bookmarked replay
-  -> paths.py             central project-root data paths, atomic writes, JSONL
+  -> paths.py            central project-root data paths, atomic writes, JSONL
                          helpers and legacy data migration/cleanup
 
-Python and Node.js subprocesses are not sandboxed; they run with the user account permissions. The file tools alone enforce project-root boundaries.
+Python and Node.js subprocesses are not sandboxed; they run with the user account permissions. The file tools alone enforce project-root boundaries. *OBVIOUSLY, RUN THIS IN A VM OR DOCKER*
 
 Core regression checks live in tests/test_core.py and run with
 `py -3 -m unittest discover -s tests`.
@@ -55,8 +55,6 @@ sim_summary.txt         deduplicated, frequency-ranked lesson distillation
 sim_error.txt           failed-retrospective diagnostics
 multi_file_memory/      active multi_file_state.json + timestamped transcript
                         archives; archives can be loaded manually
-bench_source_context.txt  retired legacy source-memory file; deleted if present
-                        when a project session starts
 
 SIM INJECTION (current behavior)
 --------------------------------
@@ -71,7 +69,7 @@ SIM INJECTION (current behavior)
   loads full-sized reflections from the diary, keeping prompt context small as
   the diary grows.
 
-SECRET COLLECTION & ARCADE
+Easter Egg
 --------------------------
 trophies.py             local unlock rules, atomic persistence, rotating medals
 kitty_arcade.py         unlock-gated cover-art menu, Cloud Hopper, Midnight Zoomies,
