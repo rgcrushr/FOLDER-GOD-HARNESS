@@ -10,7 +10,7 @@ work incrementally, preserve progress between tasks, and renew the context when
 needed instead of treating a full context window as the end of a project.
 
 No third-party Python packages are required (tkinter + urllib and other standard
-library modules). Ollama and a compatible model are required separately.
+library modules). Ollama and a compatible model are required separately. *Obviously, run in a VM or Docker*
 
 ## Run
 
