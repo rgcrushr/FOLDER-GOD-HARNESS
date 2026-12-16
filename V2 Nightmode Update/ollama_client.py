@@ -12,6 +12,7 @@ to the standard local endpoint, which is what a plain `ollama serve` uses.
 """
 import json
 import os
+import socket
 import urllib.request
 import urllib.error
 
@@ -67,14 +68,55 @@ def _post(url, payload, timeout):
     return urllib.request.urlopen(request, timeout=timeout)
 
 
+class _OllamaLineStream:
+    """Closeable response iterator; close() can interrupt a blocked reader thread."""
+
+    def __init__(self, response):
+        self._response = response
+        self._iterator = iter(response)
+        self._closed = False
+
+    def __iter__(self):
+        return self
+
+    def __next__(self):
+        if self._closed:
+            raise StopIteration
+        try:
+            return next(self._iterator)
+        except StopIteration:
+            self.close()
+            raise
+        except Exception:
+            if self._closed:
+                raise StopIteration
+            self.close()
+            raise
+
+    def close(self):
+        if self._closed:
+            return
+        self._closed = True
+        # urllib's response.close() alone may not wake a thread blocked in a
+        # socket read. Shut down the underlying socket first when available.
+        try:
+            sock = self._response.fp.raw._sock
+            try:
+                sock.shutdown(socket.SHUT_RDWR)
+            except OSError:
+                pass
+            sock.close()
+        except (AttributeError, OSError):
+            pass
+        try:
+            self._response.close()
+        except OSError:
+            pass
+
+
 def iter_ollama_lines(payload, timeout=3600):
-    """POST a streaming chat payload and yield each raw response line (bytes)."""
-    response = _post(chat_url(), payload, timeout)
-    try:
-        for raw in response:
-            yield raw
-    finally:
-        response.close()
+    """Return a closeable iterator yielding raw streaming response lines."""
+    return _OllamaLineStream(_post(chat_url(), payload, timeout))
 
 
 def call_ollama_nonstream(messages, cfg, num_predict=None, json_mode=False,

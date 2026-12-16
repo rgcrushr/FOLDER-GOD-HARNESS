@@ -2,15 +2,18 @@ import hashlib
 import json
 import os
 import re
+import threading
 from datetime import datetime
 import urllib.error
 from paths import SIM_DIARY_FILE, SIM_SUMMARY_FILE, SIM_ERROR_FILE
 from storage import atomic_write, read_text
 from ollama_client import call_ollama_nonstream
 
+_SIM_FILE_LOCK = threading.RLock()
+
 SIM_SYSTEM_PROMPT = """You are a concise engineering reviewer for a coding assistant.
 Review ONLY the final answer/code shown to the user, the original request,
-optional original source, and the user's 1-4 outcome rating. Do not request,
+and the user's 1-4 outcome rating. Do not request,
 inspect, infer, or discuss hidden reasoning or thinking traces.
 
 Identify concrete implementation choices visible in the final work that
@@ -33,6 +36,10 @@ Return one compact JSON object only, with exactly these keys:
 Keep the JSON compact: usually 1-3 items per list. No markdown or commentary."""
 
 def load_sim_entries():
+    with _SIM_FILE_LOCK:
+        return _load_sim_entries_unlocked()
+
+def _load_sim_entries_unlocked():
     entries = []
     if not os.path.exists(SIM_DIARY_FILE):
         return entries
@@ -54,7 +61,8 @@ def load_sim_entries():
 
 def append_sim_entry(entry):
     from storage import append_jsonl
-    append_jsonl(SIM_DIARY_FILE, entry)
+    with _SIM_FILE_LOCK:
+        append_jsonl(SIM_DIARY_FILE, entry)
 
 # Common words that carry no topical signal; they are dropped before
 # keyword scoring so short generic terms cannot make a lesson "relevant".
@@ -270,9 +278,15 @@ def parse_retrospective(raw):
     return result
 
 def refresh_sim_summary():
-    entries = load_sim_entries()
+    with _SIM_FILE_LOCK:
+        return _refresh_sim_summary_unlocked()
+
+def _refresh_sim_summary_unlocked():
+    entries = _load_sim_entries_unlocked()
+    entries = [e for e in entries if str(e.get("rating", "")).isdigit()
+               and 1 <= int(e.get("rating", 0)) <= 4]
     if not entries:
-        atomic_write(SIM_SUMMARY_FILE, "No SIM learning entries yet.\n")
+        atomic_write(SIM_SUMMARY_FILE, "No valid SIM learning entries yet.\n")
         return
 
     total = len(entries)
@@ -286,7 +300,10 @@ def refresh_sim_summary():
     lesson_counts = {}
     lesson_display = {}
     for entry in entries:
-        for lesson in entry.get("lessons", []):
+        lessons = entry.get("lessons", [])
+        if not isinstance(lessons, list):
+            continue
+        for lesson in lessons:
             key = re.sub(r"\W+", " ", str(lesson).lower()).strip()
             if not key:
                 continue
@@ -309,24 +326,24 @@ def refresh_sim_summary():
     atomic_write(SIM_SUMMARY_FILE, "\n".join(lines) + "\n")
 
 def update_sim_entry(entry_id, updates):
-    """Update a previously saved JSONL entry without losing older diary data."""
-    entries = load_sim_entries()
-    changed = False
-    for entry in entries:
-        if entry.get("entry_id") == entry_id:
-            entry.update(updates)
-            changed = True
-            break
-    if not changed:
-        return False
-    content = "".join(
-        json.dumps(item, ensure_ascii=False) + "\n" for item in entries
-    )
-    atomic_write(SIM_DIARY_FILE, content)
-    return True
+    """Update a previously saved JSONL entry without losing concurrent diary writes."""
+    with _SIM_FILE_LOCK:
+        entries = _load_sim_entries_unlocked()
+        changed = False
+        for entry in entries:
+            if entry.get("entry_id") == entry_id:
+                entry.update(updates)
+                changed = True
+                break
+        if not changed:
+            return False
+        content = "".join(
+            json.dumps(item, ensure_ascii=False) + "\n" for item in entries
+        )
+        atomic_write(SIM_DIARY_FILE, content)
+        return True
 
-def run_sim_retrospective(prompt, response, rating, user_note,
-                          source_context, cfg):
+def run_sim_retrospective(prompt, response, rating, user_note, cfg):
     print("\n[SIM] Reviewing the final code and saving engineering lessons...")
 
     now = datetime.now().astimezone().isoformat(timespec="seconds")
@@ -369,16 +386,12 @@ def run_sim_retrospective(prompt, response, rating, user_note,
     # deliberately compact to reduce context pressure on local models.
     prompt_part = compact_for_retrospective(prompt, 6500, "original request")
     response_part = compact_for_retrospective(response, 24000, "final generated answer")
-    source_part = compact_for_retrospective(source_context or "", 6500, "original source")
-
     user_message = (
         f"USER OUTCOME: {rating}/4 — {rating_prompt_text(rating)}\n"
         f"USER FEEDBACK: {user_note or '(none supplied)'}\n\n"
         "ORIGINAL REQUEST:\n" + prompt_part + "\n\n"
         "FINAL ANSWER SHOWN TO THE USER (PRIMARY EVIDENCE):\n" +
         response_part + "\n\n"
-        "ORIGINAL SOURCE (REFERENCE ONLY; may be absent or truncated):\n" +
-        (source_part if source_part else "(none supplied)") + "\n\n"
         "Review the final answer itself. Extract concrete coding patterns to "
         "reuse or avoid. Do not analyze hidden reasoning, do not claim tests "
         "were run, and do not infer a definite cause from the score alone. "
