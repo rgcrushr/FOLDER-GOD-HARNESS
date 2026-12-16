@@ -357,8 +357,7 @@ filesystem transaction.
 This version uses a 1,000-token Continuous Loop safety margin in `gui.py`
 (`ChatApp.worker`). The margin is not a Settings field. To change it, adjust
 both checks (`base >= limit - 1000` and `used >= limit - 1000`) and the matching
-warning text. LINES 1675, 1742, 1838. The separate DCR reserve is 2,000 tokens. The context window
-itself is adjustable in Settings (`num_ctx`).
+warning text. LINES 1675, 1742, 1838. The separate DCR reserve is 2,000 tokens. The context window itself is adjustable in Settings (`num_ctx`). LINE 1694 FOR MAX GENERATED HANDOFF TOKENS.
 
 Choose a context size and safety margin appropriate to your model and hardware. Smaller margins
 reduce the room for estimation errors and handoff generation. Extremely large
